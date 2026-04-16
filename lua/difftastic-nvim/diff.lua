@@ -123,8 +123,14 @@ function M.render(state, file)
 
     -- Apply syntax highlighting based on mode
     local use_treesitter = config.highlight_mode ~= "difftastic"
-    if use_treesitter then
+    if use_treesitter and file.path and file.path ~= "" then
+        -- Name the working-side buffer so ftdetect, statuslines, and other
+        -- name-aware tooling have something to work with. pcall because
+        -- names must stay unique and stale buffers may still hold them.
+        pcall(vim.api.nvim_buf_set_name, state.right_buf, file.path)
+
         local ft = FILETYPES[file.language]
+            or vim.filetype.match({ filename = file.path, buf = state.right_buf })
         if ft then
             ensure_treesitter(state.left_buf, ft)
             ensure_treesitter(state.right_buf, ft)
